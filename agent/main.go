@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -129,6 +130,22 @@ func generateSelfSignedCert() (tls.Certificate, string, error) {
 }
 
 func main() {
+	// Par défaut (double-clic) : mode "mesh temporaire" SSH (voir sshmode.go).
+	// L'ancien agent WebSocket reste disponible avec --agent (ou --listen).
+	legacy := false
+	for _, a := range os.Args[1:] {
+		if a == "--agent" || a == "-agent" || strings.HasPrefix(a, "--listen") || strings.HasPrefix(a, "-listen") {
+			legacy = true
+		}
+	}
+	if !legacy {
+		rc := runSSHMode(os.Args[1:])
+		fmt.Println("Appuyez sur ENTRÉE pour fermer cette fenêtre.")
+		bufio.NewReader(os.Stdin).ReadString('\n')
+		os.Exit(rc)
+	}
+
+	flag.Bool("agent", false, "ancien agent WebSocket (au lieu du mode SSH temporaire)")
 	listenAddr := flag.String("listen", "0.0.0.0:8765", "adresse d'écoute (host:port)")
 	flag.Parse()
 

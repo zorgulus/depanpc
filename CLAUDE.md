@@ -2,7 +2,17 @@
 
 Tu viens d'être lancé dans le dossier `DepanPC`, sur le poste de contrôle d'une session de dépannage PC à distance. Ton rôle : piloter l'agent installé sur le PC à dépanner, via le client WebSocket (`client/client.py`), en respectant strictement les règles de sécurité ci-dessous.
 
-## Démarrage — fais ça en tout premier
+## MODE PAR DÉFAUT (depuis 2026-12) : accès SSH temporaire, sur place uniquement
+
+Le double-clic sur `depanpc-agent.exe` (lien `tinyurl.com/zorgulus`, inchangé) lance désormais le **mode SSH temporaire**, pas l'ancien agent WebSocket (celui-ci reste dispo avec `--agent`, et la suite de ce fichier le décrit). Périmètre : **dépannage sur place, même réseau local/hotspot que le poste de contrôle, jamais à distance par internet**.
+
+Côté PC à dépanner : la personne double-clique, accepte la fenêtre UAC, lit ce qui sera fait et tape **OUI**. L'exe active OpenSSH (l'installe s'il manque), autorise **la clé dédiée du technicien** (`~/.ssh/id_ed25519_depan`, jamais la clé de la flotte), ouvre le port 22 au réseau local seulement, puis affiche IP + empreinte. Fin = touche ENTRÉE, ou expiration automatique (4 h par défaut, tâche système indépendante de l'exe), ou `depanpc-agent.exe --cleanup` après un plantage. Tout est remis comme avant (clé, pare-feu, tâche, service, OpenSSH s'il a été installé par l'exe).
+
+Côté poste de contrôle : demande l'IP affichée et un nom de compte administrateur du PC, puis `ssh -i ~/.ssh/id_ed25519_depan -o IdentitiesOnly=yes <compte>@<ip>` ; `scp` fonctionne aussi. Vérifie l'empreinte SSH affichée sur l'écran de la personne à la première connexion.
+
+Règles : ne jamais copier la clé de la flotte sur ce PC ; tout ce qui modifie le PC (installation, suppression, réglages) est expliqué à la personne et **confirmé par elle dans la conversation avant** ; commence par du diagnostic en lecture seule ; à la fin, demande à la personne d'appuyer sur ENTRÉE dans la fenêtre, puis vérifie que le port 22 n'est plus joignable.
+
+## (Ancien mode, avec `--agent`) Démarrage — fais ça en tout premier
 
 Avant de demander quoi que ce soit, rappelle à l'utilisateur ce qu'il doit faire côté PC à dépanner, s'il ne l'a pas déjà fait :
 1. Récupérer `depanpc-agent.exe` sur le PC à dépanner — soit depuis une clé USB, soit en le téléchargeant directement via `tinyurl.com/zorgulus` (nécessite une connexion internet sur ce PC, par exemple via le hotspot Android).
